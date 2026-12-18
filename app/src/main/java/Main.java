@@ -4,6 +4,8 @@ import android.print.PrintAttributes;
 import android.print.PrintManager;
 import android.os.Bundle;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import org.json.JSONObject;
 import android.net.Uri;
 import android.webkit.*;
 import android.widget.Toast;
@@ -14,6 +16,65 @@ import java.nio.charset.StandardCharsets;
 
 public final class Main extends Activity {
     private WebView page;
+    private SharedPreferences updates;
+    private String installed;
+    private long updatedAt;
+    private static volatile boolean checking;
+    private final SharedPreferences.OnSharedPreferenceChangeListener updateListener = (prefs, key) -> {
+        if ("attempt".equals(key)) updateChanged();
+    };
+    void updateChanged() {
+        if (!isDestroyed() && page!=null)
+            page.evaluateJavascript("if (typeof updateStatusChanged==='function') updateStatusChanged()",null);
+    }
+    private void checkUpdates(boolean manual) {
+        if (checking || UpdateInstaller.busy()) return;
+        if (!manual && (!updates.getBoolean("automatic",false) ||
+                !DiaryRelease.due(System.currentTimeMillis(),updates.getLong("attempt",0),
+                    !updates.getBoolean("failed",false)))) return;
+        checking=true;
+        updateChanged();
+        new Thread(() -> {
+            SharedPreferences.Editor result=updates.edit();
+            try {
+                result.putString("release",DiaryRelease.fetch())
+                    .putLong("checked",System.currentTimeMillis()).putBoolean("failed",false);
+            } catch (Exception unavailable) {
+                result.putBoolean("failed",true);
+            }
+            runOnUiThread(() -> {
+                checking=false;
+                UpdateInstaller.checked();
+                result.putLong("attempt",System.currentTimeMillis()).apply();
+                updateChanged();
+            });
+        },"DiaryUpdate").start();
+    }
+    private DiaryRelease availableUpdate() {
+        String raw=updates.getString("release",null);
+        if (raw!=null) try {
+            DiaryRelease release=DiaryRelease.cached(raw);
+            if (release.newerThan(installed)) return release;
+        } catch (org.json.JSONException ignored) {}
+        return null;
+    }
+
+    // Downloading may take time. Only interrupt the user if they still
+    // have the update panel open and all their changes are on disk.
+    void confirmUpdateReady(ValueCallback<Boolean> callback) {
+        if(isDestroyed()||isFinishing()){callback.onReceiveValue(false);return;}
+        page.evaluateJavascript("typeof canInstallUpdate==='function' && canInstallUpdate()",
+            result -> callback.onReceiveValue("true".equals(result)));
+    }
+    @Override protected void onResume(){
+        super.onResume();
+        UpdateInstaller.resume(this);
+        checkUpdates(false);
+    }
+    @Override protected void onPause(){
+        UpdateInstaller.pause(this);
+        super.onPause();
+    }
     private android.widget.FrameLayout frame;
     private void setColors(boolean dark) {
         int background=android.graphics.Color.parseColor(dark?"#142128":"#FFFEFB");
@@ -34,6 +95,15 @@ public final class Main extends Activity {
     private static final String ROOT="https://stillwater.invalid/";
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        updates=getSharedPreferences("app_updates",MODE_PRIVATE);
+        updates.registerOnSharedPreferenceChangeListener(updateListener);
+        try {
+            android.content.pm.PackageInfo info=getPackageManager().getPackageInfo(getPackageName(),0);
+            installed=info.versionName;
+            if (info.lastUpdateTime>info.firstInstallTime) updatedAt=info.lastUpdateTime;
+        } catch (android.content.pm.PackageManager.NameNotFoundException impossible) {
+            throw new IllegalStateException(impossible);
+        }
         if(android.os.Build.VERSION.SDK_INT>=33)setRecentsScreenshotEnabled(false);
         if(android.os.Build.VERSION.SDK_INT>=30){
             getWindow().setDecorFitsSystemWindows(false);
@@ -68,7 +138,7 @@ public final class Main extends Activity {
                     String mime=null;
                     switch(name){
                         case "index.html":mime="text/html";break;
-                        case "app.js":case "skills.js":case "care.js":case "report.js":mime="application/javascript";break;
+                        case "updates.js":case "app.js":case "skills.js":case "care.js":case "report.js":mime="application/javascript";break;
                         case "style.css":mime="text/css";break;
                         case "lake.svg":mime="image/svg+xml";break;
                         case "jakarta.woff2":mime="font/woff2";break;
@@ -156,10 +226,65 @@ public final class Main extends Activity {
         reportView.loadDataWithBaseURL("https://report.invalid/",html,"text/html","UTF-8",null);
     }
     @Override protected void onDestroy(){
+        updates.unregisterOnSharedPreferenceChangeListener(updateListener);
         if(reportView!=null){reportView.destroy();reportView=null;}
         super.onDestroy();
     }
     public final class Bridge {
+        @JavascriptInterface public String updateStatus() {
+            DiaryRelease next=availableUpdate();
+            try {
+                return new JSONObject().put("installed",installed)
+                    .put("justUpdated",updatedAt>0 && System.currentTimeMillis()-updatedAt<86400000L
+                        && !installed.equals(updates.getString("acknowledged","")))
+                    .put("available",next==null?"":next.version)
+                    .put("downloadable",next!=null && next.installable())
+                    .put("phase",UpdateInstaller.state(Main.this,next))
+                    .put("progress",UpdateInstaller.progress())
+                    .put("permission",next!=null && getPackageManager().canRequestPackageInstalls())
+                    .put("dismissed",updates.getString("dismissed",""))
+                    .put("automatic",updates.getBoolean("automatic",false))
+                    .put("checking",checking).put("failed",updates.getBoolean("failed",false))
+                    .put("checked",updates.getLong("checked",0)).toString();
+            } catch (org.json.JSONException impossible) { return "{}"; }
+        }
+        @JavascriptInterface public void checkUpdates() {
+            runOnUiThread(() -> Main.this.checkUpdates(true));
+        }
+        @JavascriptInterface public void setAutoUpdates(boolean enabled) {
+            updates.edit().putBoolean("automatic",enabled).apply();
+            runOnUiThread(() -> Main.this.checkUpdates(false));
+        }
+        @JavascriptInterface public void acknowledgeUpdate() {
+            updates.edit().putString("acknowledged",installed).apply();
+        }
+        @JavascriptInterface public void dismissUpdate(String version) {
+            DiaryRelease next=availableUpdate();
+            if (next!=null && next.version.equals(version))
+                updates.edit().putString("dismissed",version).apply();
+        }
+        @JavascriptInterface public void installUpdate(String version) {
+            runOnUiThread(() -> {
+                DiaryRelease next=availableUpdate();
+                if(checking || next==null || !next.version.equals(version)) {
+                    updateChanged();
+                    return;
+                }
+                updates.edit().remove("dismissed").apply();
+                UpdateInstaller.start(Main.this,next);
+            });
+        }
+        @JavascriptInterface public void openRelease() {
+            runOnUiThread(() -> {
+                DiaryRelease next=availableUpdate();
+                String url=next==null?DiaryRelease.PAGE+"latest":DiaryRelease.PAGE+"tag/v"+next.version;
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));
+                } catch (android.content.ActivityNotFoundException missing) {
+                    android.widget.Toast.makeText(Main.this,"No browser available",android.widget.Toast.LENGTH_LONG).show();
+                }
+            });
+        }
         @JavascriptInterface public boolean dayglowInstalled(){return installed(DAYGLOW);}
         @JavascriptInterface public void requestSleep(int id,String morning){
             runOnUiThread(()->{
@@ -235,6 +360,7 @@ public final class Main extends Activity {
     private void message(String text){Toast.makeText(this,text,Toast.LENGTH_LONG).show();}
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        UpdateInstaller.settingsResult(request);
         if(request==33){
             int minutes=result==RESULT_OK&&data!=null?data.getIntExtra("minutes",0):0;
             careResult(sleepId,minutes>0&&minutes<=1440?"ok":"cancel",Integer.toString(minutes));

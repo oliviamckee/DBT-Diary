@@ -34,9 +34,15 @@ All six screenshots use fictional entries. Click any image to see it at full siz
 2. Try a fictional card. Change its date, close the app and find it again in **History**. Use **Settings → Customize my card** to pick fields for your program.
 3. Practice making a password-protected backup under **Settings**. Keep the password somewhere safe. Android and desktop store separate diaries. Use backups to transfer between them.
 
+## Update on Android
+
+Open **Settings → App updates → Check for updates**. If a newer release is available, tap **Update** and confirm in Android. Version 0.11.0 and earlier need one [manual install](https://github.com/oliviamckee/DBT-Diary/releases/latest) over the existing app. Keep your existing installation and make a backup first.
+
+Automatic checks are optional and off by default. You can turn them on in **App updates** to see a small notice when a new version is available. Downloads and installs always need your participation. [How updates work](GUIDE.md#app-updates)
+
 ## Privacy and limits
 
-There are no accounts, ads, analytics services, chatbots or cloud sync. The Android app has no internet permission. Live entries rely on the privacy of your device or browser profile. They have no additional app password or encryption layer. Backups are encrypted. Exported reports and screenshots can be read by anyone who has them.
+There are no accounts, ads, analytics services, chatbots or cloud sync. Android uses internet access for optional GitHub updates. The diary and report screens block network loads. Update requests never include diary entries or health data. Live entries rely on the privacy of your device or browser profile. They have no additional app password or encryption layer. Backups are encrypted. Exported reports and screenshots can be read by anyone who has them.
 
 **Clearing app or browser data or uninstalling can erase your diary.** Back up before changing devices, switching browser profiles or upgrading. Read the [privacy and recovery guide](GUIDE.md#privacy-and-recovery) and [migration notes](MIGRATION.md).
 

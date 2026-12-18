@@ -2228,7 +2228,7 @@ function custom() {
   );
 }
 function settings() {
-  pop(`<h2>Settings</h2><label>Appearance<select id=appearance>${["system", "light", "dark"].map((x) => `<option value="${x}" ${db.theme === x ? "selected" : ""}>${x === "system" ? "Follow device" : x === "dark" ? "Dark" : "Light"}</option>`).join("")}</select></label>${btn("Customize my card", "custom", "", "soft")}<label>New day starts at <input type=time id=roll value="${db.roll}"></label><p>Before this time, new cards default to yesterday. Open cards never roll over.</p><h2>Local storage</h2><p>Records stay on this device without app-level encryption. Anyone with access to this profile may see them. Clearing storage, uninstalling or changing browser or file location can lose access. Back up regularly.</p>
+  pop(`<h2>Settings</h2><label>Appearance<select id=appearance>${["system", "light", "dark"].map((x) => `<option value="${x}" ${db.theme === x ? "selected" : ""}>${x === "system" ? "Follow device" : x === "dark" ? "Dark" : "Light"}</option>`).join("")}</select></label><div class=wrap>${btn("Customize my card", "custom", "", "soft")}${updateSettingsButton()}</div><label>New day starts at <input type=time id=roll value="${db.roll}"></label><p>Before this time, new cards default to yesterday. Open cards never roll over.</p><h2>Local storage</h2><p>Records stay on this device without app-level encryption. Anyone with access to this profile may see them. Clearing storage, uninstalling or changing browser or file location can lose access. Back up regularly.</p>
  <p>Encrypted backups include all versions and settings. Keep the password safe. Lost passwords cannot be reset. Choose a local folder to avoid cloud sync.</p>
  <label>Backup password <input type=password autocomplete=off id=pwd placeholder="12+ characters"></label><div class=wrap>${btn("Save backup", "backup", "", "primary")}${btn("Open backup", "import")}</div><input type=file hidden id=file><p role=status id=notice></p>
  <details><summary>Moving from DBT Coach</summary><p>Look for Export in your diary or reports. Keep the original PDF private. Copy each day into a new card, then change its date. Use Open backup for encrypted DBT Diary migration files. Review each date before importing. Cards keep original scores. Progress and reports convert mood to 0–10. Urges already use 1–10.</p></details>${btn("How the diary works", "intro", "", "flat")}`);
@@ -2551,6 +2551,7 @@ document.addEventListener("change", (e) => {
     showReportRows();
     $("#weekStatus").textContent = "";
   }
+  if (el.id === "autoUpdates") native.setAutoUpdates(el.checked);
   if (el.id === "appearance") {
     db.theme = el.value;
     theme();
@@ -2608,6 +2609,30 @@ document.addEventListener("click", (e) => {
     c = card(),
     [a, b] = id.split("|");
   switch (act) {
+    case "updates":
+      openUpdates();
+      break;
+    case "backSettings":
+      settings();
+      break;
+    case "ackUpdate":
+      native.acknowledgeUpdate();
+      updateStatusChanged();
+      break;
+    case "laterUpdate":
+      native.dismissUpdate(id);
+      updateStatusChanged();
+      break;
+    case "checkUpdate":
+      native.checkUpdates();
+      break;
+    case "installUpdate":
+      if (canInstallUpdate()) native.installUpdate(id);
+      else updateStatusChanged();
+      break;
+    case "releasePage":
+      native.openRelease();
+      break;
     case "journalPrompt": {
       const next = (+id + 1) % journalIdeas.length;
       $("#journalIdea").textContent = journalIdeas[next];
@@ -3051,4 +3076,5 @@ modal.onclose = () => {
   }
 };
 render();
+updateStatusChanged();
 if (location.hash === "#prep") go(5);

@@ -19,4 +19,10 @@ Run npm ci with Node 24. Run npm run desktop to make outputs/DBT-Diary.html and 
 
 On Windows, run ./build.ps1 in PowerShell with Android SDK platform 35, build-tools 35.0.0 and JDK 17. Set ANDROID_HOME and JAVA_HOME if needed. Keep signing/ private and securely backed up to sign future updates. Never include it in a release. Test on Android before distributing. Preserve existing field IDs and the ordering of built-in field definitions when evolving the data format. New built-ins should be appended or introduced with a tested migration.
 
+## Testing and publishing Android updates
+
+Run `npm run updates` for the simulated update flow and `./verify-updates.ps1` for the signed Android build and Java tests. The first Java test run downloads a hash-checked JSON test dependency. Add `-Live` to verify the latest public APK download without installing it.
+
+An update needs a higher integer version code and a higher three-part version name. Use the same application ID and signing key. Publish a stable release with a matching tag such as `v0.12.0` and the uploaded asset named `DBT-Diary.apk`. The native updater requires GitHub’s SHA-256 asset digest. Keep network loads blocked in both WebViews. Forks must choose their own package ID, release repository and signing key.
+
 Run `node screenshots.cjs` to regenerate the README images with a synthetic week. No personal data is needed. Contributions to the original code are under the [MIT license](LICENSE).

@@ -8,6 +8,16 @@ An offline DBT diary for Android and desktop browsers. No account, chatbot, tele
 - **Desktop** — Open DBT-Diary.html in Chrome in a regular profile. Keep the file in one place, use one window and use the same browser profile. Moving the file or using private browsing can make your diary unavailable. The HTML contains the app only. It does not contain your records.
 - These are independent diaries. Transfer a password-protected backup manually to move between them. There is no background sync.
 
+## App updates
+
+On Android, open the gear and choose **App updates** to see the installed version. Tap **Check for updates** to contact GitHub. **Update** downloads the latest stable Android release from oliviamckee/DBT-Diary. The app checks the SHA-256 digest, package ID, newer version and signing certificate before handing the file to Android.
+
+- **First update** — If Android asks you to allow installs from DBT Diary, review that choice, then return to the diary and approve the system installation. You can revoke this permission in Android settings. If device policy blocks installs, keep using the current version. Avoid uninstalling the app, which erases its local data.
+- **Automatic checks** — Off by default. Turning this on checks when you open or resume the app, at most once per day after success. After a failed check it may retry on opening the app after an hour. The check contacts GitHub, which can see your IP address and the requested repository. No diary records, session notes or health data are sent. The preference stays on this device.
+- **Later** — Dismiss the notice for this version. You can still find it under App updates. If you leave the panel while a file downloads, reopen it and tap Install update. You can also check again after a failed verification. Fix any diary storage warning before installing.
+- **Older versions** — If App updates is missing, back up your diary and install the [latest signed APK](https://github.com/oliviamckee/DBT-Diary/releases/latest) over the existing app once. You can use the browser on your phone.
+- **Desktop** — The standalone HTML stays offline. Back up first and use the same profile and file location when replacing the local app with a newer download.
+
 ## Using a card
 
 **Journal** opens one writing space. Next prompt cycles through optional questions and leaves the text untouched. The whole entry is one selectable item when sharing. Earlier responses on older cards stay separately editable and shareable. Custom fields you add in Settings stay available.
@@ -32,7 +42,7 @@ Customize at the bottom of a card or in the top right menu. Star a guide in Skil
 
 ## Privacy and recovery
 
-The live diary uses Android app-private files with atomic replacement or browser local storage. There is no separate app password or live database encryption. Use a locked device and a private profile. Keyboard services, browser extensions and cloud-linked folders are outside this app’s control. The Android app has no internet permission. It can reschedule optional reminders after a restart and request notification permission when you enable them. The diary is excluded from Android backup rules. Protect the device and avoid shared profiles.
+The live diary uses Android app-private files with atomic replacement or browser local storage. There is no separate app password or live database encryption. Use a locked device and a private profile. Keyboard services, browser extensions and cloud-linked folders are outside this app’s control. The native Android updater uses internet access for GitHub updates. Network loads are blocked in the diary and report views. It can reschedule optional reminders after a restart and request notification permission when you enable them. The diary is excluded from Android backup rules. Protect the device and avoid shared profiles.
 
 Use Settings → Save backup regularly and before moving the app or changing devices. Use a unique password of at least 12 characters and keep it somewhere safe. Files contain all answers, settings and retained versions, encrypted using AES-GCM with a PBKDF2-SHA256 key and random salt. There is no password reset. Choose a local destination. Verify a backup in a separate profile before relying on it.
 

@@ -35,6 +35,7 @@ public final class Reminder extends BroadcastReceiver {
         }
     }
     public void onReceive(Context c,Intent intent){
+        if(Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction())) UpdateInstaller.clearCache(c);
         schedule(c);
         if(!ACTION.equals(intent.getAction())||days(c).isEmpty())return;
         NotificationManager nm=c.getSystemService(NotificationManager.class);

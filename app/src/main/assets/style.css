@@ -297,6 +297,45 @@ pre {
   border-radius: 12px;
   padding: 12px;
 }
+#updateHint:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 14px;
+  padding-top: 10px;
+}
+#updateSettings small {
+  display: block;
+  font-weight: 400;
+}
+.updateCard {
+  background: var(--soft);
+  padding: 16px;
+  border-radius: 18px;
+  margin: 14px 0;
+}
+#updateSummary p,
+#updateSummary small {
+  display: block;
+  margin: 6px 0 0;
+}
+#updateActions:not(:empty) {
+  margin-top: 14px;
+}
+#appUpdates p {
+  font-size: 14px;
+}
+.updateChoice {
+  font-weight: 650;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.updateChoice input {
+  flex-shrink: 0;
+}
 #alert {
   position: sticky;
   top: 0;
