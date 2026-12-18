@@ -1,0 +1,15 @@
+{
+  "devDependencies": {
+    "playwright-core": "^1.66.0",
+    "prettier": "^3.10.3"
+  },
+  "scripts": {
+    "test": "node test.cjs",
+    "desktop": "node desktop.cjs",
+    "walkthrough": "node walkthrough.cjs",
+    "report": "node report-test.cjs",
+    "care": "node care-test.cjs"
+  },
+  "name": "dbt-diary",
+  "version": "0.11.0"
+}

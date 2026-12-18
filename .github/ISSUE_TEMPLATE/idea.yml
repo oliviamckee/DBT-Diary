@@ -1,0 +1,22 @@
+name: Suggest an improvement
+description: Tell us what could make your diary card easier to use.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This page is public.** Use fictional examples. Please leave out real entries, names, personal screenshots, backups and passwords. This project cannot provide individual care or emergency support.
+  - type: textarea
+    id: request
+    attributes:
+      label: What would you like to do?
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: How would that change your routine?
+  - type: input
+    id: platform
+    attributes:
+      label: Platform and app version, if relevant
+      placeholder: Android or desktop browser

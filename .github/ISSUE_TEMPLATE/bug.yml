@@ -1,0 +1,22 @@
+name: Report a bug
+description: Show us what happened using a fictional example.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This page is public.** Use fictional examples. Please leave out real entries, names, personal screenshots, backups and passwords. This project cannot provide individual care or emergency support.
+  - type: textarea
+    id: request
+    attributes:
+      label: What happened and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: How can we reproduce it with fictional entries?
+  - type: input
+    id: platform
+    attributes:
+      label: Platform and app version, if relevant
+      placeholder: Android or desktop browser

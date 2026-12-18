@@ -1,0 +1,264 @@
+const { chromium } = require("playwright-core"),
+  fs = require("fs"),
+  { pathToFileURL } = require("url"),
+  assert = require("assert/strict");
+(async () => {
+  fs.mkdirSync("output/pdf", { recursive: true });
+  fs.mkdirSync("tmp/pdfs", { recursive: true });
+  require("child_process").execFileSync(process.execPath, ["desktop.cjs"]);
+  const b = await chromium.launch({ channel: "chrome" });
+  try {
+    const p = await b.newPage({
+      colorScheme: "dark",
+      viewport: { width: 412, height: 780 },
+      isMobile: true,
+      hasTouch: true,
+      deviceScaleFactor: 1,
+    });
+    await p.goto(pathToFileURL("outputs/DBT-Diary.html").href);
+    await p.evaluate(() => {
+      const samples = [
+        [6, "Hopeful", 6, 1, "Observe", 4, 7],
+        [4, "Anxious", 8, 4, "STOP", 3, 5.5],
+        [5, "Frustrated", 6, 3, "Describe", "Used", 6],
+        [7, "Proud", 7, 1, "Wise Mind", 5, 8],
+        [5, "Overwhelmed", 7, 3, "Paced breathing", 3, 6.5],
+        [6, "Relieved", 6, 2, "Check the facts", 4, 7],
+        [7, "Calm", 8, 0, "Opposite action", 4, 7.5],
+      ];
+      for (let i = 0; i < samples.length; i++) {
+        const [m, e, r, u, s, h, z] = samples[i];
+        create(offsetDate("2026-12-07", i));
+        const c = card();
+        function put(section, label, value) {
+          const f = fields.find((a) => a.s === section && a.label === label);
+          if (!f) throw Error(label);
+          c.data[f.id] = String(value);
+        }
+        put(0, "Mood", m);
+        put(1, e, r);
+        put(2, "Avoid or withdraw", u);
+        if (i === 5) put(3, "Ruminating", "Yes");
+        put(4, s, h);
+        if (i === 1 || i === 3 || i === 6) put(4, "Observe", i === 1 ? 3 : 4);
+        if (i === 0 || i === 4) put(4, "STOP", 4);
+        if (i === 0 || i === 2 || i === 4) put(1, "Anxious", i === 0 ? 3 : 5);
+        if (i === 1 || i === 2) put(1, "Calm", i === 1 ? 2 : 4);
+        if (i === 1)
+          put(
+            6,
+            "What stood out today?",
+            "I had a hard time asking for help in the meeting. I took a break and wrote down what I wanted to say.",
+          );
+        if (i === 4)
+          put(
+            6,
+            "What stood out today?",
+            "I noticed the urge to put off answering a friend. I used STOP and sent a short reply.",
+          );
+        if (i === 6) put(4, "Check the facts", 5);
+        if (i === 4 || i === 2) put(3, "Ruminating", i === 2 ? "Yes" : "No");
+        if (i === 3 || i === 5) put(1, "Hopeful", i === 3 ? 8 : 7);
+        put(5, "Hours of sleep", z);
+        if (i === 6)
+          put(
+            6,
+            "For my next session",
+            "I went to brunch even though I wanted to cancel. Can we talk about what helped me go?",
+          );
+        put(
+          6,
+          "What helped?",
+          [
+            "I watched the snow for a minute before I opened my inbox.",
+            "I asked a coworker to read my draft with me.",
+            "Naming the feeling helped me notice how tense my shoulders were.",
+            "I put my phone away and finished lunch outside.",
+            "A few slow breaths gave me time to think.",
+            "I checked what my friend actually said before assuming she was upset.",
+            "I laid out my clothes the night before.",
+          ][i],
+        );
+        put(5, "Movement / exercise", "Private sample note");
+        c.done = true;
+        c.time = new Date(c.date + "T20:00").getTime();
+      }
+      go(4);
+    });
+    await p.fill("#weekEnd", "2026-12-13");
+    await p.click("[data-act=weekly]");
+    const journal = p.locator("#allJournal");
+    const plain = () => p.evaluate(() => report());
+    const formatted = () => p.evaluate(() => selectedReport()?.html || "");
+    assert(!(await journal.isChecked()));
+    const ratingsOnly = await plain();
+    assert(!ratingsOnly.includes("Journal"));
+    await journal.check();
+    assert((await plain()).includes("brunch"));
+    assert((await formatted()).includes("snow"));
+    assert(!(await formatted()).includes("Private sample"));
+    assert.match(await p.locator("#journalCount").textContent(), /^10 of 10 /);
+    await p.screenshot({ path: "tmp/pdfs/weekly-journal.png" });
+    await p.locator("#reportRows summary").first().click();
+    await p
+      .getByText(/For my next session/)
+      .first()
+      .click();
+    assert(await journal.evaluate((el) => el.indeterminate));
+    assert(!(await formatted()).includes("brunch"));
+    assert((await formatted()).includes("snow"));
+    await p.click("#clearJournal");
+    assert.equal(await plain(), ratingsOnly);
+    await journal.check();
+    await journal.uncheck();
+    assert.equal(await plain(), ratingsOnly);
+    await journal.check();
+    await p.fill("#weekEnd", "2026-12-12");
+    assert.equal(await plain(), "");
+    assert(!(await journal.isVisible()));
+    await p.click("[data-act=weekly]");
+    assert(!(await journal.isChecked()));
+    await journal.check();
+    assert(!(await plain()).includes("brunch"));
+    await p.fill("#weekEnd", "2026-12-13");
+    await p.click("[data-act=weekly]");
+    await journal.check();
+    await p.click("[data-act=preview]");
+    await p.locator("#printReview").waitFor();
+    await p.screenshot({ path: "tmp/pdfs/mobile.png" });
+    assert.equal(await p.locator("#reviewPaper article").count(), 3);
+    const [d] = await Promise.all([
+      p.waitForEvent("download"),
+      p.click("#webReview"),
+    ]);
+    const sample = "output/pdf/DBT-Diary-sample";
+    await d.saveAs(sample + ".html");
+    const html = fs.readFileSync(await d.path(), "utf8");
+    assert(html.includes("brunch") && !html.includes("Private sample"));
+    assert.equal(html, await p.evaluate(() => selectedReport().html));
+    const desktop = await b.newPage();
+    await desktop.goto(pathToFileURL(sample + ".html").href);
+    assert.equal(await desktop.locator("script,iframe,form,img,a").count(), 0);
+    assert.equal(
+      await desktop.locator("main").textContent(),
+      await p.locator("#reviewPaper main").textContent(),
+    );
+    const [popup] = await Promise.all([
+      p.waitForEvent("popup"),
+      p.click("#printReview"),
+    ]);
+    await popup.waitForLoadState();
+    assert.equal(
+      await popup.locator("main").textContent(),
+      await desktop.locator("main").textContent(),
+    );
+    assert(!(await popup.content()).includes("Private sample"));
+    assert.equal(
+      await popup.locator("main").evaluate((el) => getComputedStyle(el).color),
+      "rgb(23, 60, 66)",
+    );
+    for (const width of [360, 412, 768]) {
+      await p.setViewportSize({ width, height: 780 });
+      assert(
+        await p
+          .locator("#reviewPaper .grid")
+          .evaluateAll((nodes) =>
+            nodes.every((n) => n.clientWidth >= n.scrollWidth - 1),
+          ),
+      );
+    }
+    await popup.close();
+    await desktop.pdf({
+      path: sample + ".pdf",
+      printBackground: true,
+      preferCSSPageSize: true,
+      displayHeaderFooter: false,
+    });
+    await p.click("#close");
+    await p.evaluate(() => {
+      const c = sorted()[5];
+      selected.delete(c.id + "|f0");
+      c.data.f0 = "10";
+      const noteId = fields.find((f) => f.label === "What helped?").id;
+      selected.delete(c.id + "|" + noteId);
+      c.data[noteId] = '<img src="bad">unselected';
+      refreshSelection();
+    });
+    let redacted = await p.evaluate(() => selectedReport().html);
+    assert(!redacted.includes("unselected"));
+    await desktop.setContent(redacted);
+    assert.equal(
+      await desktop.locator(".stats strong").first().textContent(),
+      "6.0",
+    );
+    assert.equal(await desktop.locator("circle").count(), 6);
+    const stress = await p.evaluate(() => {
+      go(4);
+      if (selectedReport()) throw Error("selection persisted");
+      const id = fields.find((f) => f.label === "What helped?").id;
+      create("2026-12-07");
+      card().data[id] =
+        "<script>bad</script>\n" + "LONG".repeat(2300) + " NOTE_END";
+      card().time = Date.now();
+      card().data.f0 = "0";
+      weeklyWindow = { from: "2026-12-07", end: "2026-12-13" };
+      selected.add(card().id + "|" + id);
+      const notesOnly = selectedReport().html;
+      for (const c of db.cards) selected.add(c.id + "|f0");
+      const multiple = selectedReport().html;
+      selected.clear();
+      for (const f of fields.filter(
+        (f) => f.s === 1 || (f.s === 4 && f.type === "1"),
+      )) {
+        card().data[f.id] = "3";
+        selected.add(card().id + "|" + f.id);
+      }
+      return { notesOnly, multiple, many: selectedReport().html };
+    });
+    assert(
+      !stress.notesOnly.includes("Diary card") &&
+        stress.notesOnly.includes("&lt;script&gt;"),
+    );
+    assert(stress.multiple.includes("Draft") && stress.multiple.includes("#2"));
+    for (const [key, content] of Object.entries(stress)) {
+      await desktop.setContent(content);
+      assert.equal(await desktop.locator("script").count(), 0);
+      await desktop.pdf({
+        path: "tmp/pdfs/" + key + ".pdf",
+        preferCSSPageSize: true,
+        printBackground: true,
+      });
+    }
+    await p.evaluate(() => {
+      db.custom.push({
+        s: 6,
+        label: "Custom reflection",
+        id: "creflection",
+        type: "t",
+      });
+      create("2026-12-13");
+      card().time = Date.now();
+      card().data.creflection = "draft secret";
+      create("2026-12-12");
+      card().time = Date.now();
+      card().done = true;
+      card().data.creflection = "completed custom reflection";
+      go(4);
+    });
+    await p.fill("#weekEnd", "2026-12-13");
+    await p.click("[data-act=weekly]");
+    await journal.check();
+    assert((await formatted()).includes("completed custom reflection"));
+    assert(!(await formatted()).includes("draft secret"));
+    await p.click("[data-act=clear]");
+    assert.equal(await formatted(), "");
+    await p.fill("#weekEnd", "2026-12-28");
+    await p.click("[data-act=weekly]");
+    assert(await journal.isDisabled());
+    console.log(
+      "Report preview, export, privacy, duplicate dates and long content checked.",
+    );
+  } finally {
+    await b.close();
+  }
+})();
