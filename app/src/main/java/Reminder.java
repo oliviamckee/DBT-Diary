@@ -42,7 +42,7 @@ public final class Reminder extends BroadcastReceiver {
         if(!nm.areNotificationsEnabled())return;
         nm.createNotificationChannel(new NotificationChannel("prep","Session prep",NotificationManager.IMPORTANCE_DEFAULT));
         PendingIntent open=PendingIntent.getActivity(c,3,new Intent(c,Main.class).setAction(ACTION),PendingIntent.FLAG_IMMUTABLE);
-        nm.notify(3,new Notification.Builder(c,"prep").setSmallIcon(R.drawable.icon)
+        nm.notify(3,new Notification.Builder(c,"prep").setSmallIcon(R.drawable.reminder)
             .setContentTitle("A quick reminder").setContentText("Take a moment to prepare for tomorrow.")
             .setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true).setContentIntent(open).build());
     }
