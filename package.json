@@ -5,6 +5,7 @@
   },
   "scripts": {
     "test": "node test.cjs",
+    "writing": "node writing-test.cjs",
     "desktop": "node desktop.cjs",
     "walkthrough": "node walkthrough.cjs",
     "report": "node report-test.cjs",
@@ -12,5 +13,5 @@
     "updates": "node update-test.cjs"
   },
   "name": "dbt-diary",
-  "version": "0.12.0"
+  "version": "0.13.0"
 }

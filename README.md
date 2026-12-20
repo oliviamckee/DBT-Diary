@@ -12,7 +12,7 @@ A private, offline diary card for dialectical behavior therapy (DBT). Check in a
 
 - **Start anywhere.** Rate mood from 0 to 10. Pick a feeling or urge to rate its intensity from 1 to 10. Choose *No urge* to record zero. Anything you skip stays blank.
 - **Track what matters to you.** Choose the urges, actions and skills on your card, add your own, and open details when you want to record context. Feeling an urge and acting on it are separate answers.
-- **Write freely.** The journal gives you one growing text box. Tap *Next prompt* for an idea without changing what you wrote.
+- **Write freely.** The journal gives you one growing text box. Short prompts stay together above the entry. The text box grows as you write and keeps the active line in view.
 - **Come back later.** Edits save on your device as you type. Changing the date keeps your answers. History includes drafts and up to 40 earlier versions per card. Set your own day rollover if you stay up late.
 - **Connect daily care if you choose.** Enter sleep and movement yourself or review optional imports from [Dayglow](https://github.com/oliviamckee/Dayglow) and Samsung Health on compatible Android devices.
 
@@ -24,9 +24,11 @@ A private, offline diary card for dialectical behavior therapy (DBT). Check in a
 
 All six screenshots use fictional entries. Click any image to see it at full size.
 
+Tap any built-in skill on the card to read its guide. Choose **I practiced this** to log it, then optionally rate how helpful it was.
+
 **Progress** uses finished cards. Compare date ranges, look at individual trends, or review how often you practiced a skill. **Prep** keeps a separate space for questions and goals. Appointment reminders are optional.
 
-**Share** starts empty. Choose individual answers or start with a week of completed ratings. Written notes stay out unless you select them. You can include all journals for a week or just specific dates. Review the report and save a PDF, offline web page or text file. Nothing is sent automatically.
+**Share** starts empty. Choose individual answers or start with a week of completed ratings. Select by category across the completed cards shown or within one card. Written details and journals have their own checkboxes. **Select all** includes both. You can include all journals for a week or just specific dates. Review the report and save a PDF, offline web page or text file. Nothing is sent automatically.
 
 ## Try it
 

@@ -45,10 +45,10 @@ const { chromium } = require("playwright-core"),
         "optionsFor(2).includes('Other urge') || groupBody(2).includes('Other urge')",
       )),
     );
-    await act("journalPrompt");
+    assert.equal(await p.locator("[data-act=journalPrompt]").count(), 0);
     assert.equal(await val("Object.keys(card().data).length"), 1);
     await p.locator("#body6 textarea").fill("private <img> & note");
-    await act("journalPrompt");
+    assert.match(await p.locator(".journalIdea").innerText(), /What helped/);
     assert.equal(
       await val("card().data[journalField.id]"),
       "private <img> & note",
@@ -84,7 +84,14 @@ const { chromium } = require("playwright-core"),
       await click('[data-section="' + i + '"] summary');
       assert(await val("document.documentElement.scrollWidth<=innerWidth"));
       if (i === 4) {
+        const original = await val("JSON.stringify(card())");
         await click("#body4 .chip");
+        assert(await p.locator("article .skillGuide").isVisible());
+        assert.equal(await p.locator("article input[type=range]").count(), 0);
+        await act("doneItem");
+        assert.equal(await val("JSON.stringify(card())"), original);
+        await click("#body4 .chip");
+        await act("practice");
         await act("doneItem");
         assert(await val('Object.values(card().data).includes("Used")'));
       }
@@ -119,7 +126,7 @@ const { chromium } = require("playwright-core"),
     assert.equal(await p.locator(".bars i").count(), 1);
     await nav(4);
     await click("main details:last-of-type summary");
-    await click("main details:last-of-type input");
+    await click("main details:last-of-type [data-share]");
     let [report] = await Promise.all([
       p.waitForEvent("download"),
       act("report"),

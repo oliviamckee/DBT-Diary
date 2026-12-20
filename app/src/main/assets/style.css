@@ -680,9 +680,14 @@ textarea,
   overflow-y: hidden;
   resize: none;
 }
-textarea:focus {
-  min-height: 72px;
+@supports (field-sizing: content) {
+  textarea,
+  .prompt textarea {
+    field-sizing: content;
+    height: auto;
+  }
 }
+
 .stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -804,18 +809,9 @@ textarea:focus {
   margin: 12px 0;
 }
 .journalIdea {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  border-radius: 16px;
-  padding: 6px 4px 6px 16px;
-  background: var(--soft);
-}
-.journalIdea button {
-  flex-shrink: 0;
   font-size: 13px;
-  padding: 8px;
+  line-height: 1.5;
+  text-wrap: pretty;
 }
 .journalSpace textarea {
   display: block;
@@ -1135,4 +1131,41 @@ dialog.reportPreview::backdrop {
 }
 .workout input {
   flex-shrink: 0;
+}
+
+.skillGuide {
+  color: inherit;
+  font-size: 16px;
+  line-height: 1.65;
+  margin: 10px 0 18px;
+}
+
+#reportRows .batch label {
+  border: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  padding: 6px 0;
+  min-height: 44px;
+  cursor: pointer;
+}
+.batch input {
+  flex-shrink: 0;
+}
+.batchGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+  gap: 0 8px;
+  font-size: 14px;
+  margin: 8px 0;
+}
+.batch > small {
+  display: block;
+  margin-left: 32px;
+}
+.batch.single {
+  padding: 0 10px;
+  background: var(--soft);
+  border-radius: 12px;
 }

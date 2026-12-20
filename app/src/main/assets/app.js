@@ -281,13 +281,6 @@ const pastOnly = new Set(
 );
 add(6, "Journal entry", "t");
 const journalField = fields.at(-1);
-const journalIdeas = [
-  "What stood out today?",
-  "What happened just before your mood shifted?",
-  "What thoughts came up?",
-  "What helped, even a little?",
-  "What would you like to bring up in your next session?",
-];
 const legacyAmount = fields.find(
   (f) => f.label === "Alcohol or drug amount",
 ).id;
@@ -681,13 +674,33 @@ function showScore(el, clear = false, none = false) {
     reset.textContent = clear && !none ? "No urge" : "Clear";
   } else if (reset) reset.hidden = clear;
 }
+function skillGuide(f) {
+  if (f.s !== 4 || f.type !== "1") return "";
+  return (
+    guides[f.group]?.[f.label] ??
+    (f.label === "Prioritize Goals"
+      ? guides["Interpersonal effectiveness"]["Clarify priorities"]
+      : f.label === "Accumulate Positive Experiences"
+        ? [
+            guides["Emotion regulation"]["Accumulate positives · short term"],
+            guides["Emotion regulation"]["Accumulate positives · long term"],
+          ].join(" ")
+        : null)
+  );
+}
 function entryEditor(f) {
   const v = card().data[f.id],
     old = card().data[f.id + "~old"];
   const skills = f.s === 4 && f.type === "1",
     behavior = f.s === 3 && f.type === "y";
-  if (v === undefined && (skills || behavior))
-    update(f.id, skills ? "Used" : "Yes");
+  const guide = skillGuide(f);
+  if (skills && v === undefined) {
+    pop(`<div class=tag>${esc(f.group || "Skills")}</div><h2>${esc(f.label)}</h2>
+      ${guide ? "<p class=skillGuide>" + esc(guide) + "</p>" : ""}
+      <div class="wrap">${btn("I practiced this", "practice", f.id, "primary")}${btn("Back to card", "doneItem", f.id, "flat")}</div>`);
+    return;
+  }
+  if (v === undefined && behavior) update(f.id, "Yes");
   let body = ["y", "t", "n"].includes(f.type) ? control(f) : slider(f);
   if (f.type === "u")
     body +=
@@ -712,24 +725,14 @@ function entryEditor(f) {
         .join("");
     if (skills)
       body =
+        (guide
+          ? "<details open><summary>How to practice</summary><p class=skillGuide>" +
+            esc(guide) +
+            "</p></details>"
+          : "") +
         "<p>Recorded as practiced. You can also rate how helpful it was.</p>" +
         body +
         btn("Practice only", "practice", f.id, "flat");
-    const guide =
-      guides[f.group]?.[f.label] ??
-      (f.label === "Prioritize Goals"
-        ? guides["Interpersonal effectiveness"]["Clarify priorities"]
-        : f.label === "Accumulate Positive Experiences"
-          ? [
-              guides["Emotion regulation"]["Accumulate positives · short term"],
-              guides["Emotion regulation"]["Accumulate positives · long term"],
-            ].join(" ")
-          : null);
-    if (f.s === 4 && typeof guide === "string")
-      body +=
-        "<details><summary>How to practice</summary><p>" +
-        esc(guide) +
-        "</p></details>";
     if (!behavior || card().data[f.id] === "Yes")
       body +=
         "<details><summary>Details " +
@@ -780,11 +783,100 @@ function refreshItems(f) {
     $("#feelSearch").dispatchEvent(new Event("input", { bubbles: true }));
   }
 }
+// Never shrink the live field to measure it. That clamps the page scroll
+// position when a long journal is near the end of the document.
+const fitsText = CSS.supports("field-sizing", "content");
 function grow(el) {
   if (el.tagName !== "TEXTAREA" || !el.offsetWidth) return;
-  el.style.height = "auto";
-  el.style.height = el.scrollHeight + 3 + "px";
+  if (!fitsText) {
+    const copy = el.cloneNode(false);
+    copy.removeAttribute("id");
+    copy.style.cssText =
+      "position:fixed;visibility:hidden;top:0;left:0;height:auto;width:" +
+      el.getBoundingClientRect().width +
+      "px";
+    copy.value = el.value;
+    el.after(copy);
+    const height = copy.scrollHeight + 3;
+    copy.remove();
+    el.style.height = height + "px";
+  }
+  if (el === document.activeElement) followCaret();
 }
+
+let caretFrame;
+function followCaret() {
+  const el = document.activeElement;
+  if (el?.tagName !== "TEXTAREA") return;
+  cancelAnimationFrame(caretFrame);
+  caretFrame = requestAnimationFrame(() => {
+    if (el !== document.activeElement || el.selectionStart !== el.selectionEnd)
+      return;
+    const box = el.getBoundingClientRect(),
+      view = window.visualViewport;
+    const dialog = el.closest("dialog");
+    const top =
+      Math.max(view?.offsetTop || 0, dialog?.getBoundingClientRect().top || 0) +
+      10;
+    const bar = dialog ? dialog.querySelector(".actions") : $("nav");
+    let bottom = view ? view.offsetTop + view.height : innerHeight;
+    if (dialog)
+      bottom = Math.min(bottom, dialog.getBoundingClientRect().bottom);
+    if (bar && (dialog || getComputedStyle(bar).position === "fixed"))
+      bottom = Math.min(bottom, bar.getBoundingClientRect().top);
+    bottom -= 14;
+    if (bottom <= top || (box.top >= top && box.bottom <= bottom)) return;
+
+    // Match wrapping, including text after a mid-word edit. Measure only
+    // the insertion line and leave the real selection and IME untouched.
+    const style = getComputedStyle(el);
+    const mirror = document.createElement("div");
+    mirror.style.cssText =
+      "position:fixed;visibility:hidden;left:0;top:0;white-space:pre-wrap;overflow-wrap:break-word;";
+    for (const key of [
+      "font",
+      "lineHeight",
+      "letterSpacing",
+      "wordSpacing",
+      "tabSize",
+      "direction",
+    ])
+      mirror.style[key] = style[key];
+    mirror.style.width =
+      box.width -
+      parseFloat(style.paddingLeft) -
+      parseFloat(style.paddingRight) -
+      parseFloat(style.borderLeftWidth) -
+      parseFloat(style.borderRightWidth) +
+      "px";
+    mirror.textContent = el.value + "\u200b";
+    el.after(mirror);
+    const range = document.createRange();
+    range.setStart(mirror.firstChild, el.selectionStart);
+    range.collapse(true);
+    const offset =
+      range.getBoundingClientRect().top - mirror.getBoundingClientRect().top;
+    mirror.remove();
+    const y =
+      box.top +
+      el.clientTop +
+      parseFloat(style.paddingTop) +
+      offset -
+      el.scrollTop;
+    const delta =
+      y < top
+        ? y - top
+        : Math.max(0, y + parseFloat(style.lineHeight) - bottom);
+    if (delta) (dialog || window).scrollBy(0, delta);
+  });
+}
+document.addEventListener("focusin", followCaret);
+document.addEventListener("selectionchange", followCaret);
+window.visualViewport?.addEventListener("resize", followCaret);
+window.addEventListener("resize", () => {
+  if (!fitsText) document.querySelectorAll("textarea").forEach(grow);
+  followCaret();
+});
 document.addEventListener(
   "toggle",
   (e) => {
@@ -1549,9 +1641,8 @@ function journalBody(fs) {
     earlier.push(field(journalField.id + "~prior"));
   const writing = fs.includes(journalField)
     ? `<div class="journalSpace">
-      <div class="journalIdea"><span id=journalIdea aria-live=polite>${journalIdeas[0]}</span>${btn("Next prompt", "journalPrompt", "0", "flat")}</div>
-      <textarea data-field="${journalField.id}" aria-label="Journal entry" spellcheck="false" autocomplete="off" placeholder="Write about your day, or follow the prompt above…">\n${esc(card().data[journalField.id] ?? "")}</textarea>
-      <small>Prompts are optional. Only your own words are saved.</small></div>`
+      <p class="journalIdea">What stood out? What changed your mood? What helped? Anything for your next session?</p>
+      <textarea data-field="${journalField.id}" aria-label="Journal entry" spellcheck="false" autocomplete="off" placeholder="Write about your day…">\n${esc(card().data[journalField.id] ?? "")}</textarea></div>`
     : "";
   return (
     writing +
@@ -1593,7 +1684,7 @@ function groupBody(s) {
   if (savedSkills.length) groups.unshift("★ Saved");
   const g = groups.includes(chosen[4]) ? chosen[4] : groups[0];
   return (
-    '<p>Tap a skill to log practice. Ratings are optional.</p><div class="wrap cats">' +
+    '<p>Tap a skill to read about it. Choose “I practiced this” to log it.</p><div class="wrap cats">' +
     groups
       .map((x) =>
         btn(esc(x), "group", "4|" + x, "", 'aria-pressed="' + (x === g) + '"'),
@@ -2057,21 +2148,60 @@ function inReportWeek(c) {
     c.date <= weeklyWindow.end
   );
 }
-function journalKeys() {
-  if (!weeklyWindow) return [];
-  return db.cards.filter(inReportWeek).flatMap((c) =>
-    Object.keys(c.data)
-      .filter((key) => {
-        const f = field(key);
-        return f.s === 6 && f.type === "t";
+// Batch controls use only the completed cards actually listed. Legacy
+// check-ins and retired fields are still available for individual review.
+function shareCategory(key) {
+  const f = field(key);
+  if (f.s === 7 || retired.has(f.label)) return "";
+  if (f.type === "t" && f.s !== 6) return "notes";
+  return String(f.s);
+}
+function batchControls(cards, single = false) {
+  const groups = new Set(
+    cards.flatMap((c) => Object.keys(c.data).map(shareCategory)),
+  );
+  groups.delete("");
+  if (!groups.size && (single || !weeklyWindow)) return "";
+  const option = (key, label) =>
+    `<label><input type=checkbox data-batch="${key}">${label}</label>`;
+  const scope =
+    cards.length +
+    (cards.length === 1 ? " completed card" : " completed cards");
+  return `<div class="batch${single ? " single" : " panel"}">
+    ${single ? "" : "<h2>Select by category</h2><p>" + scope + " shown below. Drafts and older check-ins are excluded from shortcuts.</p>"}
+    <div class=row>${option("all", single ? "Select all on this card" : "Select all")}${!single && weeklyWindow ? btn("Uncheck all", "uncheckWeek", "", "flat") : ""}</div>
+    <small>Select all includes sensitive answers, written details and journals.</small>
+    <div class=batchGrid>${[...sections, "Written details"]
+      .map((label, i) => {
+        const key = i === sections.length ? "notes" : String(i);
+        if (!single && weeklyWindow && key === "6") return "";
+        return groups.has(key) ? option(key, esc(label)) : "";
       })
-      .map((key) => c.id + "|" + key),
+      .join("")}</div>
+    ${
+      !single && weeklyWindow
+        ? `<div id=weekJournal>
+      <label><input type=checkbox id=allJournal data-batch="6" aria-describedby=journalCount> Include all journal entries</label>
+      <small id=journalCount></small>
+      ${btn("Remove journal entries from report", "clearJournal", "", "flat", "id=clearJournal hidden")}
+    </div>`
+        : ""
+    }
+  </div>`;
+}
+function batchItems(toggle) {
+  const scope = toggle.closest("[data-card]") || $("#reportRows");
+  return [...scope.querySelectorAll("[data-category]")].filter(
+    (el) =>
+      el.dataset.category &&
+      (toggle.dataset.batch === "all" ||
+        el.dataset.category === toggle.dataset.batch),
   );
 }
-function setWeekJournal(include) {
-  for (const key of journalKeys()) {
-    if (include) selected.add(key);
-    else selected.delete(key);
+function setBatch(toggle, include) {
+  for (const el of batchItems(toggle)) {
+    if (include) selected.add(el.dataset.share);
+    else selected.delete(el.dataset.share);
   }
   refreshSelection();
 }
@@ -2083,15 +2213,16 @@ function reportRows() {
   );
   const visible = weeklyWindow ? cards : cards.slice(0, shareLimit);
   return (
+    batchControls(visible.filter((c) => c.done)) +
     visible
       .map(
         (c) =>
-          `<details data-card="${c.id}"><summary><span>${pretty(c.date)}<small>${c.done ? "Complete" : "Draft"} · ${new Date(c.time).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })} · <span class=picked></span></small></span></summary>${Object.keys(
+          `<details data-card="${c.id}"><summary><span>${pretty(c.date)}<small>${c.done ? "Complete" : "Draft"} · ${new Date(c.time).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })} · <span class=picked></span></small></span></summary>${c.done ? batchControls([c], true) : ""}${Object.keys(
             c.data,
           )
             .map(
               (k) =>
-                `<label><input type=checkbox data-share="${c.id}|${k}"> ${esc(summary(c, [k], all(), true))}</label>`,
+                `<label><input type=checkbox data-share="${c.id}|${k}" data-category="${c.done ? shareCategory(k) : ""}"> ${esc(summary(c, [k], all(), true))}</label>`,
             )
             .join("")}</details>`,
       )
@@ -2130,25 +2261,24 @@ function weekly() {
   showReportRows();
 }
 function refreshSelection() {
-  const keys = journalKeys();
-  const included = keys.filter((key) => selected.has(key)).length;
-  const toggle = $("#allJournal");
-  $("#weekJournal").hidden = !weeklyWindow;
-  toggle.disabled = !keys.length;
-  toggle.checked = keys.length > 0 && included === keys.length;
-  toggle.indeterminate = included > 0 && included < keys.length;
-  $("#clearJournal").hidden = !toggle.indeterminate;
-  $("#journalCount").textContent = keys.length
-    ? included +
-      " of " +
-      keys.length +
-      " written answers included. Open a date below to change individual answers."
-    : "No written journal entries on completed cards this week.";
   for (const el of main.querySelectorAll("[data-share]"))
     el.checked = selected.has(el.dataset.share);
+  for (const toggle of main.querySelectorAll("[data-batch]")) {
+    const items = batchItems(toggle);
+    const included = items.filter((el) => el.checked).length;
+    toggle.disabled = !items.length;
+    toggle.checked = items.length > 0 && included === items.length;
+    toggle.indeterminate = included > 0 && included < items.length;
+    if (toggle.id === "allJournal") {
+      $("#clearJournal").hidden = !toggle.indeterminate;
+      $("#journalCount").textContent = items.length
+        ? included + " of " + items.length + " written answers included."
+        : "No written journal entries on completed cards this week.";
+    }
+  }
   for (const node of main.querySelectorAll("details[data-card]"))
     node.querySelector(".picked").textContent =
-      node.querySelectorAll("input:checked").length + " selected";
+      node.querySelectorAll("[data-share]:checked").length + " selected";
   const cardCount = new Set([...selected].map((k) => k.split("|")[0])).size;
   $("#total").textContent = selected.size
     ? selected.size +
@@ -2156,6 +2286,10 @@ function refreshSelection() {
       cardCount +
       (cardCount === 1 ? " card" : " cards")
     : "Nothing selected";
+  const outside =
+    selected.size - main.querySelectorAll("[data-share]:checked").length;
+  if (outside)
+    $("#total").textContent += " · " + outside + " outside this list";
   $("#preview").textContent =
     report() || "Only items you choose will appear here.";
   for (const button of main.querySelectorAll("#report,[data-act=preview]"))
@@ -2163,15 +2297,11 @@ function refreshSelection() {
 }
 function share() {
   const cards = sorted().filter((c) => Object.keys(c.data).length);
-  return `<h1>Therapist report</h1><p>Choose a week or open individual cards below. Nothing is sent automatically.</p>
+  return `<h1>Therapist report</h1><p>Choose a week, a category or individual answers. Nothing is sent automatically.</p>
  <section class=panel><h2>Weekly review</h2><label>Week ending <input id=weekEnd type=date required value="${day()}"></label>
- <p>Select seven days of completed ratings, counts and choices, including sensitive ones. This replaces your selection. You can add journal entries in the next step.</p>
+ <p>Select seven days of completed ratings and choices. This replaces your selection and leaves out written answers.</p>
  <div class=wrap>${btn("Select week", "weekly", "", "soft")}${btn("Clear all", "clear")}</div><p id=weekStatus role=status></p>
- <div id=weekJournal hidden>
- <label><input type=checkbox id=allJournal aria-describedby=journalCount> <b>Include all journal entries</b></label>
- <small id=journalCount role=status></small>
- ${btn("Remove journal entries from report", "clearJournal", "", "flat", "id=clearJournal hidden")}
- </div></section>
+ </section>
  <div class="row selection"><b id=total>Nothing selected</b>${btn("Preview", "preview", "", "primary", "disabled")}</div>
  ${monthSelect("shareMonth", cards, reportMonth)}<div id=reportRows>${reportRows()}</div>
  <section id=reportPanel class=panel><h2>Review your report</h2><p>Review the selected answers before saving. A selected journal entry includes everything you wrote in that box. Prep stays private.</p>
@@ -2539,7 +2669,7 @@ document.addEventListener("change", (e) => {
     historyLimit = 10;
     render();
   }
-  if (el.id === "allJournal") setWeekJournal(el.checked);
+  if (el.dataset.batch) setBatch(el, el.checked);
   if (el.id === "shareMonth") {
     reportMonth = el.value;
     shareLimit = 7;
@@ -2571,7 +2701,6 @@ document.addEventListener("change", (e) => {
     else render();
   }
   if (share) {
-    $("#weekStatus").textContent = "Custom selection. Review each item below.";
     if (el.checked) selected.add(share);
     else selected.delete(share);
     refreshSelection();
@@ -2633,12 +2762,6 @@ document.addEventListener("click", (e) => {
     case "releasePage":
       native.openRelease();
       break;
-    case "journalPrompt": {
-      const next = (+id + 1) % journalIdeas.length;
-      $("#journalIdea").textContent = journalIdeas[next];
-      el.dataset.id = String(next);
-      break;
-    }
     case "getSleep":
       beginCare(true);
       break;
@@ -2993,8 +3116,12 @@ document.addEventListener("click", (e) => {
     case "preview":
       showReview();
       break;
+    case "uncheckWeek":
+      selected.clear();
+      refreshSelection();
+      break;
     case "clearJournal":
-      setWeekJournal(false);
+      setBatch($("#allJournal"), false);
       break;
     case "weekly":
       if ($("#weekEnd").reportValidity()) weekly();
