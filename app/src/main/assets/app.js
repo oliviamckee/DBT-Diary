@@ -1013,8 +1013,7 @@ function offsetDate(date, n) {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 }
-function localDate() {
-  const d = new Date();
+function localDate(d = new Date()) {
   return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
     .toISOString()
     .slice(0, 10);
@@ -2342,7 +2341,7 @@ function showReview() {
   modal.classList.add("reportPreview");
   pop(`<div class=reviewBar><button id=printReview class=primary>Print / Save PDF</button><small>Choose “Save as PDF” as the destination. Anyone with the file can read it.</small></div>
   <div class=reviewIdentity>
-    <label for=reportName>Name on PDF and HTML <small>Optional</small></label>
+    <label for=reportName>Name on report and filename <small>Optional</small></label>
     <input type=text id=reportName autocomplete=off spellcheck=false maxlength=100 placeholder="Name or initials" aria-describedby=nameHint>
     <div class=nameButtons><button id=rememberName class=soft>Use for future reports</button><button id=forgetName class=flat>Forget saved name</button></div>
     <small id=nameHint role=status></small>
@@ -2385,12 +2384,15 @@ function showReview() {
   function forExport() {
     const output = selectedReport(input.value.trim(), snapshot);
     root.innerHTML = output.content;
-    return output.html;
+    return output;
   }
-  $("#webReview").onclick = () => download(review.name + ".html", forExport());
+  $("#webReview").onclick = () => {
+    const { name, html } = forExport();
+    download(name + ".html", html);
+  };
   $("#printReview").onclick = () => {
-    const html = forExport();
-    if (native) return native.printReport(html);
+    const { name, html } = forExport();
+    if (native) return native.printReport(html, name + ".pdf");
     const viewer = window.open("", "_blank");
     if (!viewer) {
       $("#printReview").nextElementSibling.textContent =

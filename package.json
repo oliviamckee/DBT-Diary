@@ -13,5 +13,5 @@
     "updates": "node update-test.cjs"
   },
   "name": "dbt-diary",
-  "version": "0.14.0"
+  "version": "0.14.1"
 }

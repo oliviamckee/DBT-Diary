@@ -35,9 +35,24 @@ function selectedReport(displayName = "", snapshot = reportSnapshot()) {
   );
 }
 
+// Only change the filesystem copy. Preserve the spelling in the report.
+function reportFileStem(displayName, date) {
+  const safe = displayName
+    .normalize("NFC")
+    .replace(/[<>:"/\\|?*\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  // Leave room for the date and extension even on filesystems with byte limits.
+  const { read } = new TextEncoder().encodeInto(safe, new Uint8Array(210));
+  const name = safe.slice(0, read).replace(/^[. ]+/, "").trimEnd();
+  return ["DBT Diary", name, date].filter(Boolean).join(" - ");
+}
+
 function diaryReview(cards, range, moodId, sleepId, displayName) {
   // Use the calendar date here, independent of the diary's night-owl rollover.
-  const exported = new Date().toLocaleDateString("en-US", {
+  const now = new Date();
+  const filename = reportFileStem(displayName, localDate(now));
+  const exported = now.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -287,8 +302,8 @@ function diaryReview(cards, range, moodId, sleepId, displayName) {
   const content = "<style>" + reviewStyles + "</style>" + body;
   return {
     content,
-    name: "DBT-Diary-" + end,
-    html: `<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>DBT Diary · ${title}</title></head><body>${content}</body></html>`,
+    name: filename,
+    html: `<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${esc(filename)}</title></head><body>${content}</body></html>`,
   };
 }
 

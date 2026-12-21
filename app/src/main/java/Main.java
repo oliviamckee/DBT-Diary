@@ -200,7 +200,7 @@ public final class Main extends Activity {
     }
     // A script-free view receives only the selected report, without diary storage or bridge access.
     private WebView reportView;
-    private void openPrintPreview(String html){
+    private void openPrintPreview(String html,String name){
         if(isFinishing()||isDestroyed())return;
         PrintManager manager=(PrintManager)getSystemService(PRINT_SERVICE);
         if(manager==null){message("Printing unavailable. Save the HTML file instead.");return;}
@@ -213,7 +213,6 @@ public final class Main extends Activity {
             @Override public void onPageFinished(WebView view,String url){
                 if(view!=reportView||isFinishing()||isDestroyed())return;
                 view.setWebViewClient(new WebViewClient());
-                String name="DBT Diary report";
                 try{
                     manager.print(name,view.createPrintDocumentAdapter(name),
                         new PrintAttributes.Builder()
@@ -329,8 +328,8 @@ public final class Main extends Activity {
             else edit.putString("name",name);
             return edit.commit();
         }
-        @JavascriptInterface public void printReport(String html){
-            runOnUiThread(()->openPrintPreview(html));
+        @JavascriptInterface public void printReport(String html,String filename){
+            runOnUiThread(()->openPrintPreview(html,filename));
         }
         @JavascriptInterface public boolean remindersEnabled(){
             return !Reminder.days(Main.this).isEmpty()&&getSystemService(android.app.NotificationManager.class).areNotificationsEnabled();

@@ -188,9 +188,23 @@ const { chromium } = require("playwright-core"),
       await p.evaluate(() => selectedReport("Avery Chen").html),
     );
     assert.equal((html.match(/Exported Dec 15, 2026/g) || []).length, 3);
-    assert.equal((html.match(/Avery Chen/g) || []).length, 3);
+    assert.equal(
+      (html.match(/<bdi class=reportName>Avery Chen/g) || []).length,
+      3,
+    );
     assert(!html.includes("Next steps") && !html.includes("<hr>"));
-    assert(!d.suggestedFilename().includes("Avery"));
+    const expectedStem = "DBT Diary - Avery Chen - 2026-12-15";
+    assert.equal(d.suggestedFilename(), expectedStem + ".html");
+    const [unicode, unsafe, long] = await p.evaluate(() =>
+      ["  Zoë O’Neil / Díaz  ", "../<>:?*|", "界".repeat(100)].map((s) =>
+        reportFileStem(s, "2026-12-15"),
+      ),
+    );
+    assert.equal(unicode, "DBT Diary - Zoë O’Neil Díaz - 2026-12-15");
+    assert.equal(unsafe, "DBT Diary - 2026-12-15");
+    assert(
+      Buffer.byteLength(long + ".html") < 256 && long.endsWith("2026-12-15"),
+    );
     assert(!(await plain()).includes("Avery"));
     const desktop = await b.newPage();
     await desktop.goto(pathToFileURL(sample + ".html").href);
@@ -204,6 +218,7 @@ const { chromium } = require("playwright-core"),
       p.click("#printReview"),
     ]);
     await popup.waitForLoadState();
+    assert.equal(await popup.title(), expectedStem);
     assert.equal(
       await popup.locator("main").textContent(),
       await desktop.locator("main").textContent(),
@@ -242,6 +257,7 @@ const { chromium } = require("playwright-core"),
       p.waitForEvent("download"),
       p.click("#webReview"),
     ]);
+    assert.equal(anonymous.suggestedFilename(), "DBT Diary - 2026-12-15.html");
     assert(!fs.readFileSync(await anonymous.path(), "utf8").includes("Avery"));
     await p.click("#close");
     await preview();
@@ -352,11 +368,13 @@ const { chromium } = require("playwright-core"),
           localStorage.nameForPrint = name;
           return true;
         },
-        printReport: (html) => {
+        printReport: (html, filename) => {
+          window.pdfName = filename;
           window.printed = html;
         },
       };
     });
+    await phone.clock.setFixedTime(new Date(2026, 11, 15, 1, 5));
     await phone.goto(p.url());
     const openPhoneReport = () =>
       phone.evaluate(() => {
@@ -371,11 +389,28 @@ const { chromium } = require("playwright-core"),
     await openPhoneReport();
     assert.equal(await phone.inputValue("#reportName"), "Sam <Lee>");
     await phone.click("#printReview");
+    assert.equal(
+      await phone.evaluate(() => window.pdfName),
+      "DBT Diary - Sam Lee - 2026-12-15.pdf",
+    );
     const printed = await phone.evaluate(() => window.printed);
     assert(
       printed.includes("Sam &lt;Lee&gt;") && !printed.includes("Sam <Lee>"),
     );
     assert(!(await phone.evaluate(() => JSON.stringify(db).includes("Sam"))));
+    await phone.fill("#reportName", "S.L.");
+    await phone.click("#printReview");
+    assert.equal(
+      await phone.evaluate(() => window.pdfName),
+      "DBT Diary - S.L. - 2026-12-15.pdf",
+    );
+    await phone.fill("#reportName", "");
+    await phone.click("#printReview");
+    assert.equal(
+      await phone.evaluate(() => window.pdfName),
+      "DBT Diary - 2026-12-15.pdf",
+    );
+    assert.equal(await phone.evaluate(() => readReportName()), "Sam <Lee>");
     await phone.click("#forgetName");
     await phone.click("#printReview");
     assert(
