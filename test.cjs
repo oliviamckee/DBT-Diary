@@ -40,11 +40,27 @@ const { chromium } = require("playwright-core"),
     await p.locator("[aria-label=Mood]").press("Home");
     await click('[data-section="6"] summary');
     assert.equal(await p.locator("#body6 textarea").count(), 1);
-    assert(
-      !(await val(
-        "optionsFor(2).includes('Other urge') || groupBody(2).includes('Other urge')",
-      )),
-    );
+    for (const [section, label, answer] of [
+      [2, "Other urge", "6"],
+      [3, "Other behavior", "Yes"],
+    ]) {
+      const result = await p.evaluate(
+        ([s, label, answer]) => {
+          const { id } = fields.find((f) => f.s === s && f.label === label);
+          const fresh = groupBody(s) + optionsFor(s);
+          card().data[id] = answer;
+          const earlier = groupBody(s);
+          delete card().data[id];
+          return [
+            fresh.includes(label),
+            fresh.includes("Add my own"),
+            earlier.includes(label),
+          ];
+        },
+        [section, label, answer],
+      );
+      assert.deepEqual(result, [false, true, true]);
+    }
     assert.equal(await p.locator("[data-act=journalPrompt]").count(), 0);
     assert.equal(await val("Object.keys(card().data).length"), 1);
     await p.locator("#body6 textarea").fill("private <img> & note");

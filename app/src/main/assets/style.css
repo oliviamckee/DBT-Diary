@@ -1088,6 +1088,36 @@ dialog.reportPreview::backdrop {
   line-height: 1.4;
   margin-top: 6px;
 }
+.reviewIdentity {
+  padding: 10px 16px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.reviewIdentity label {
+  font-weight: 600;
+  font-size: 14px;
+}
+.reviewIdentity label small {
+  margin-left: 4px;
+  font-weight: 400;
+}
+.reviewIdentity input {
+  display: block;
+  width: 100%;
+  margin-bottom: 4px;
+}
+.nameButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.nameButtons button {
+  font-size: 13px;
+  padding: 6px 10px;
+}
+#nameHint {
+  display: block;
+  margin-top: 4px;
+}
 .reviewEnd {
   padding: 16px;
 }
@@ -1097,7 +1127,7 @@ dialog.reportPreview::backdrop {
 }
 @media print {
   body:has(dialog.reportPreview[open]) > :not(dialog),
-  dialog.reportPreview :is(#close, .reviewBar, .reviewEnd) {
+  dialog.reportPreview :is(#close, .reviewBar, .reviewIdentity, .reviewEnd) {
     display: none;
   }
   dialog.reportPreview[open] {

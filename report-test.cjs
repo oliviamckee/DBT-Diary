@@ -147,6 +147,32 @@ const { chromium } = require("playwright-core"),
     await journal.check();
     await p.click("[data-act=preview]");
     await p.locator("#printReview").waitFor();
+    await p.click("#close");
+    await p.clock.setFixedTime(new Date(2026, 11, 14, 23, 59));
+    const preview = () => p.click("[data-act=preview]");
+    await preview();
+    const name = p.locator("#reportName");
+    assert.equal(await name.inputValue(), "");
+    assert.match(
+      await p.locator("#reviewPaper .identity").first().innerText(),
+      /Exported Dec 14, 2026/,
+    );
+    await name.fill("A <img> & Lee");
+    assert.equal(
+      await p.locator("#reviewPaper .reportName").first().textContent(),
+      "A <img> & Lee",
+    );
+    assert.equal(await p.locator("#reviewPaper img").count(), 0);
+    assert.equal(await p.evaluate(() => readReportName()), "");
+    await name.fill("Avery Chen");
+    await p.click("#rememberName");
+    await p.click("#close");
+    await preview();
+    assert.equal(await name.inputValue(), "Avery Chen");
+    assert(
+      !(await p.evaluate(() => JSON.stringify(db).includes("Avery Chen"))),
+    );
+    await p.clock.setFixedTime(new Date(2026, 11, 15, 1, 5));
     await p.screenshot({ path: "tmp/pdfs/mobile.png" });
     assert.equal(await p.locator("#reviewPaper article").count(), 3);
     const [d] = await Promise.all([
@@ -157,7 +183,15 @@ const { chromium } = require("playwright-core"),
     await d.saveAs(sample + ".html");
     const html = fs.readFileSync(await d.path(), "utf8");
     assert(html.includes("brunch") && !html.includes("Private sample"));
-    assert.equal(html, await p.evaluate(() => selectedReport().html));
+    assert.equal(
+      html,
+      await p.evaluate(() => selectedReport("Avery Chen").html),
+    );
+    assert.equal((html.match(/Exported Dec 15, 2026/g) || []).length, 3);
+    assert.equal((html.match(/Avery Chen/g) || []).length, 3);
+    assert(!html.includes("Next steps") && !html.includes("<hr>"));
+    assert(!d.suggestedFilename().includes("Avery"));
+    assert(!(await plain()).includes("Avery"));
     const desktop = await b.newPage();
     await desktop.goto(pathToFileURL(sample + ".html").href);
     assert.equal(await desktop.locator("script,iframe,form,img,a").count(), 0);
@@ -196,6 +230,27 @@ const { chromium } = require("playwright-core"),
       preferCSSPageSize: true,
       displayHeaderFooter: false,
     });
+    await name.fill("W".repeat(100));
+    assert(
+      await p
+        .locator("#reviewPaper .identity")
+        .first()
+        .evaluate((n) => n.scrollWidth <= n.clientWidth + 1),
+    );
+    await name.fill("");
+    const [anonymous] = await Promise.all([
+      p.waitForEvent("download"),
+      p.click("#webReview"),
+    ]);
+    assert(!fs.readFileSync(await anonymous.path(), "utf8").includes("Avery"));
+    await p.click("#close");
+    await preview();
+    assert.equal(await name.inputValue(), "Avery Chen");
+    await p.click("#forgetName");
+    await p.click("#close");
+    await preview();
+    assert.equal(await name.inputValue(), "");
+    assert.equal(await p.evaluate(() => readReportName()), "");
     await p.click("#close");
     await p.evaluate(() => {
       const c = sorted()[5];
@@ -283,6 +338,52 @@ const { chromium } = require("playwright-core"),
     await p.fill("#weekEnd", "2026-12-28");
     await p.click("[data-act=weekly]");
     assert(await journal.isDisabled());
+    // Exercise the Android print and preference interface with fictional data.
+    const phone = await b.newPage();
+    await phone.addInitScript(() => {
+      window.Diary = {
+        read: () => localStorage.diary || "",
+        write: (raw) => {
+          localStorage.diary = raw;
+          return true;
+        },
+        reportName: () => localStorage.nameForPrint || "",
+        saveReportName: (name) => {
+          localStorage.nameForPrint = name;
+          return true;
+        },
+        printReport: (html) => {
+          window.printed = html;
+        },
+      };
+    });
+    await phone.goto(p.url());
+    const openPhoneReport = () =>
+      phone.evaluate(() => {
+        card().data.f0 = "5";
+        selected.add(card().id + "|f0");
+        showReview();
+      });
+    await openPhoneReport();
+    await phone.fill("#reportName", "  Sam <Lee>  ");
+    await phone.click("#rememberName");
+    await phone.reload();
+    await openPhoneReport();
+    assert.equal(await phone.inputValue("#reportName"), "Sam <Lee>");
+    await phone.click("#printReview");
+    const printed = await phone.evaluate(() => window.printed);
+    assert(
+      printed.includes("Sam &lt;Lee&gt;") && !printed.includes("Sam <Lee>"),
+    );
+    assert(!(await phone.evaluate(() => JSON.stringify(db).includes("Sam"))));
+    await phone.click("#forgetName");
+    await phone.click("#printReview");
+    assert(
+      !(await phone.evaluate(
+        () => window.printed.includes("Sam") || readReportName(),
+      )),
+    );
+    await phone.close();
     console.log(
       "Report preview, export, privacy, duplicate dates and long content checked.",
     );

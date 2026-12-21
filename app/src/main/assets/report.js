@@ -1,7 +1,7 @@
 "use strict";
 // This is the only point where the formatted report reads diary records.
 // Project first so even derived values and accessible labels use selected answers only.
-function selectedReport() {
+function reportSnapshot() {
   const cards = [];
   for (const c of sorted().reverse()) {
     const answers = new Map();
@@ -21,15 +21,27 @@ function selectedReport() {
     if (answers.size) cards.push({ date: c.date, draft: !c.done, answers });
   }
   if (!cards.length) return null;
+  return { cards, range: weeklyWindow };
+}
+
+function selectedReport(displayName = "", snapshot = reportSnapshot()) {
+  if (!snapshot) return null;
   return diaryReview(
-    cards,
-    weeklyWindow,
+    snapshot.cards,
+    snapshot.range,
     fields[0].id,
     fields.find((f) => f.label === "Hours of sleep").id,
+    displayName,
   );
 }
 
-function diaryReview(cards, range, moodId, sleepId) {
+function diaryReview(cards, range, moodId, sleepId, displayName) {
+  // Use the calendar date here, independent of the diary's night-owl rollover.
+  const exported = new Date().toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
   const from = range?.from || cards[0].date,
     end = range?.end || cards.at(-1).date;
   const byDate = new Map();
@@ -75,7 +87,7 @@ function diaryReview(cards, range, moodId, sleepId) {
   const label = (c) =>
     (c.index ? " #" + c.index : "") + (c.draft ? " · Draft" : "");
   const heading = (name, period, count) =>
-    `<header><div class=brand><span>DBT DIARY &nbsp; / &nbsp; SESSION REVIEW</span><span>PRIVATE</span></div><div class=heading><h1>${name}</h1><div>${period}<small>${count}</small></div></div></header>`;
+    `<header><div class=brand><span>DBT DIARY &nbsp; / &nbsp; SESSION REVIEW</span><span>PRIVATE</span></div><div class=identity><bdi class=reportName>${esc(displayName)}</bdi><span>Exported ${exported}</span></div><div class=heading><h1>${name}</h1><div>${period}<small>${count}</small></div></div></header>`;
   const intensity = (f, v) => {
     if (v === "Used" || v === "Yes") return 2;
     if (!ranges[f.type]) return 0;
@@ -265,8 +277,7 @@ function diaryReview(cards, range, moodId, sleepId) {
         notes.length + " selected " + (notes.length === 1 ? "note" : "notes"),
       ) +
         agenda +
-        journal +
-        "<div class=writing><h2>Next steps</h2><hr><hr><hr></div>",
+        journal,
     );
   }
   const body =
@@ -335,8 +346,11 @@ section p {margin:0;white-space:pre-wrap;line-height:1.55;orphans:3;widows:3;fon
 .entry h4 {font-size:.94em;color:#486066;margin:0 0 3px;break-after:avoid}
 .entry .answer+.answer {margin-top:10px}
 .topic {background:#eef7f4;border-left:4px solid #56a99b;border-top:none;margin-top:8px;padding:16px}
-.writing {break-inside:avoid}
-hr {border:0;border-bottom:1px solid #cbdad8;margin:34px 0}
+.identity {display:flex;align-items:baseline;gap:2px 12px;flex-wrap:wrap;margin-top:7px;font-size:.93em;color:#52656a}
+.reportName {font-weight:600;color:#173c42;overflow-wrap:anywhere;min-width:0}
+.reportName:empty {display:none}
+.identity span {margin-left:auto;white-space:nowrap}
+header {break-inside:avoid}
 @media screen and (max-width:720px) {
  article {margin:0 auto 12px;padding:18px 12px}
  .heading {display:block;text-align:left;margin:12px 0}
@@ -361,7 +375,7 @@ hr {border:0;border-bottom:1px solid #cbdad8;margin:34px 0}
  thead th:first-child {background:#f2f5f5}
  .guide {font-size:13px}
  .grid:first-of-type {margin-top:10px}
- .writing {display:none}
+ .identity {font-size:.85em}
 }
 @media print {
  * {-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -371,7 +385,7 @@ hr {border:0;border-bottom:1px solid #cbdad8;margin:34px 0}
  article:first-child {break-before:auto}
  th,td {padding:3.5px 2px}
  .grid {margin-top:11px}
- .heading {margin:13px 0}
+ .heading {margin:6px 0 12px}
  .overview {padding:10px 16px}
  .guide {margin:9px 0}
  .grid:not(.long), .paired {break-inside:avoid}
@@ -381,9 +395,6 @@ hr {border:0;border-bottom:1px solid #cbdad8;margin:34px 0}
  .entry h3 {margin-bottom:4px}
  .entry .answer+.answer {margin-top:6px}
  .entry p {font-size:1.02em;line-height:1.45}
- .writing h2 {margin-top:14px}
- .writing hr {margin:26px 0}
- .writing hr:last-child {margin-bottom:0}
  thead {display:table-header-group}
 }
 `;

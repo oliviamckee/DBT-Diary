@@ -38,6 +38,8 @@ Customize at the bottom of a card or in the top right menu. Star a guide in Skil
 
 **Session review** — For a Monday appointment, choose Sunday as the week ending date to review Monday through Sunday. Tap Select week, adjust the checkboxes and tap Preview. The summary and all tables use only the checked answers. A dash marks an omitted or unanswered item. A zero is a recorded answer. The skills page shows practice and optional helpfulness ratings. Urges and skills on the same card may have occurred at different times. The notes page appears only if you check written answers. Earlier journal answers marked “For my next session” appear first when selected.
 
+**Name and export date** — PDF and HTML reports show the local date you export them, separate from the diary dates. In Share → Preview, leave the name blank or type a name or initials for this report. Tap **Use for future reports** to remember it on this device. Clear the field to leave it off once, or tap **Forget saved name** to remove it from this preview and future reports. The preference stays out of diary backups, filenames and plain text exports. Existing copies stay unchanged.
+
 **Save a copy** — In Preview, tap Print / Save PDF and choose Save as PDF in the system dialog. Check the destination, page range and preview before saving. If your browser adds headers or footers, disable them in the print dialog. The browser version also offers a standalone HTML file at the bottom of Preview, as does Android. The plain text export is available under the card list. These reports are unencrypted. Use a private save location and a sharing method agreed with your therapist. Copies outside the app cannot be revoked.
 
 ## Privacy and recovery

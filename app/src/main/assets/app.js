@@ -276,7 +276,12 @@ for (const s of [2, 3]) {
 // Preserve positional IDs for earlier replies, backups and history.
 const pastOnly = new Set(
   fields
-    .filter((f) => f.s === 6 || (f.s === 2 && f.label === "Other urge"))
+    .filter(
+      (f) =>
+        f.s === 6 ||
+        (f.s === 2 && f.label === "Other urge") ||
+        (f.s === 3 && f.label === "Other behavior"),
+    )
     .map((f) => f.id),
 );
 add(6, "Journal entry", "t");
@@ -2308,17 +2313,84 @@ function share() {
  ${btn("Preview & save PDF", "preview", "", "primary", "disabled")}
  <h3>Plain text version</h3><pre id=preview>Only items you choose will appear here.</pre><p>Anyone with a saved copy can read it.</p>${btn("Save text file", "report", "", "soft", "disabled id=report")}</section>`;
 }
+// The name preference is local to this installation, outside cards and backups.
+function readReportName() {
+  try {
+    return (
+      (native ? native.reportName() : localStorage.getItem("dbt.reportName")) ||
+      ""
+    );
+  } catch {
+    return "";
+  }
+}
+function storeReportName(name) {
+  try {
+    if (native) return native.saveReportName(name);
+    if (name) localStorage.setItem("dbt.reportName", name);
+    else localStorage.removeItem("dbt.reportName");
+    return true;
+  } catch {
+    return false;
+  }
+}
 function showReview() {
-  const review = selectedReport();
+  const snapshot = reportSnapshot();
+  let saved = readReportName();
+  const review = selectedReport(saved, snapshot);
   if (!review) return;
   modal.classList.add("reportPreview");
   pop(`<div class=reviewBar><button id=printReview class=primary>Print / Save PDF</button><small>Choose “Save as PDF” as the destination. Anyone with the file can read it.</small></div>
+  <div class=reviewIdentity>
+    <label for=reportName>Name on PDF and HTML <small>Optional</small></label>
+    <input type=text id=reportName autocomplete=off spellcheck=false maxlength=100 placeholder="Name or initials" aria-describedby=nameHint>
+    <div class=nameButtons><button id=rememberName class=soft>Use for future reports</button><button id=forgetName class=flat>Forget saved name</button></div>
+    <small id=nameHint role=status></small>
+  </div>
   <div id=reviewPaper></div><div class=reviewEnd><h3>For a browser</h3><p>Save this same report as a web page that opens offline.</p><button id=webReview class=soft>Save HTML file</button></div>`);
-  $("#reviewPaper").attachShadow({ mode: "open" }).innerHTML = review.content;
-  $("#webReview").onclick = () => download(review.name + ".html", review.html);
+  const root = $("#reviewPaper").attachShadow({ mode: "open" });
+  root.innerHTML = review.content;
+  const input = $("#reportName"),
+    hint = $("#nameHint");
+  input.value = saved;
+  function syncName() {
+    const name = input.value.trim();
+    for (const el of root.querySelectorAll(".reportName"))
+      el.textContent = name;
+    $("#rememberName").hidden = !name || name === saved;
+    $("#forgetName").hidden = !saved;
+    hint.textContent = saved
+      ? name === saved
+        ? "Saved on this device. Clear the field to omit it this time."
+        : "Only this report changes. Your saved name stays on this device."
+      : "Leave blank to omit your name. Saving is optional and only on this device.";
+  }
+  function remember(name) {
+    if (!storeReportName(name)) {
+      hint.textContent =
+        "Couldn’t change the saved name. Check the preview before exporting.";
+      return;
+    }
+    saved = name;
+    input.value = name;
+    syncName();
+    if (!name)
+      hint.textContent = "Saved name removed. This report has no name.";
+  }
+  input.oninput = syncName;
+  $("#rememberName").onclick = () => remember(input.value.trim());
+  $("#forgetName").onclick = () => remember("");
+  syncName();
+  // Keep the reviewed answers fixed, even when the local date changes during preview.
+  function forExport() {
+    const output = selectedReport(input.value.trim(), snapshot);
+    root.innerHTML = output.content;
+    return output.html;
+  }
+  $("#webReview").onclick = () => download(review.name + ".html", forExport());
   $("#printReview").onclick = () => {
-    // Print the reviewed snapshot in isolation, never the app and its other entries.
-    if (native) return native.printReport(review.html);
+    const html = forExport();
+    if (native) return native.printReport(html);
     const viewer = window.open("", "_blank");
     if (!viewer) {
       $("#printReview").nextElementSibling.textContent =
@@ -2326,7 +2398,7 @@ function showReview() {
       return;
     }
     viewer.opener = null;
-    viewer.document.write(review.html);
+    viewer.document.write(html);
     viewer.document.close();
     viewer.focus();
     viewer.print();
@@ -2359,7 +2431,7 @@ function custom() {
 }
 function settings() {
   pop(`<h2>Settings</h2><label>Appearance<select id=appearance>${["system", "light", "dark"].map((x) => `<option value="${x}" ${db.theme === x ? "selected" : ""}>${x === "system" ? "Follow device" : x === "dark" ? "Dark" : "Light"}</option>`).join("")}</select></label><div class=wrap>${btn("Customize my card", "custom", "", "soft")}${updateSettingsButton()}</div><label>New day starts at <input type=time id=roll value="${db.roll}"></label><p>Before this time, new cards default to yesterday. Open cards never roll over.</p><h2>Local storage</h2><p>Records stay on this device without app-level encryption. Anyone with access to this profile may see them. Clearing storage, uninstalling or changing browser or file location can lose access. Back up regularly.</p>
- <p>Encrypted backups include all versions and settings. Keep the password safe. Lost passwords cannot be reset. Choose a local folder to avoid cloud sync.</p>
+ <p>Encrypted backups include card versions and diary settings. Saved report names stay on this device. Keep the password safe. Lost passwords cannot be reset. Choose a local folder to avoid cloud sync.</p>
  <label>Backup password <input type=password autocomplete=off id=pwd placeholder="12+ characters"></label><div class=wrap>${btn("Save backup", "backup", "", "primary")}${btn("Open backup", "import")}</div><input type=file hidden id=file><p role=status id=notice></p>
  <details><summary>Moving from DBT Coach</summary><p>Look for Export in your diary or reports. Keep the original PDF private. Copy each day into a new card, then change its date. Use Open backup for encrypted DBT Diary migration files. Review each date before importing. Cards keep original scores. Progress and reports convert mood to 0–10. Urges already use 1–10.</p></details>${btn("How the diary works", "intro", "", "flat")}`);
 }

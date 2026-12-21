@@ -319,6 +319,16 @@ public final class Main extends Activity {
                 }
             });
         }
+        @JavascriptInterface public String reportName(){
+            return getSharedPreferences("reports",MODE_PRIVATE).getString("name","");
+        }
+        @JavascriptInterface public boolean saveReportName(String name){
+            if(name==null || name.length()>100)return false;
+            SharedPreferences.Editor edit=getSharedPreferences("reports",MODE_PRIVATE).edit();
+            if(name.isEmpty())edit.remove("name");
+            else edit.putString("name",name);
+            return edit.commit();
+        }
         @JavascriptInterface public void printReport(String html){
             runOnUiThread(()->openPrintPreview(html));
         }

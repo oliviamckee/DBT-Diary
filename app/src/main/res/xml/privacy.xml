@@ -1,1 +1,10 @@
-<data-extraction-rules><cloud-backup><exclude domain="file" path="."/></cloud-backup><device-transfer><exclude domain="file" path="."/></device-transfer></data-extraction-rules>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="."/>
+        <exclude domain="sharedpref" path="reports.xml"/>
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="."/>
+        <exclude domain="sharedpref" path="reports.xml"/>
+    </device-transfer>
+</data-extraction-rules>

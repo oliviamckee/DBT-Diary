@@ -28,7 +28,7 @@ Tap any built-in skill on the card to read its guide. Choose **I practiced this*
 
 **Progress** uses finished cards. Compare date ranges, look at individual trends, or review how often you practiced a skill. **Prep** keeps a separate space for questions and goals. Appointment reminders are optional.
 
-**Share** starts empty. Choose individual answers or start with a week of completed ratings. Select by category across the completed cards shown or within one card. Written details and journals have their own checkboxes. **Select all** includes both. You can include all journals for a week or just specific dates. Review the report and save a PDF, offline web page or text file. Nothing is sent automatically.
+**Share** starts empty. Choose individual answers or start with a week of completed ratings. Select by category across the completed cards shown or within one card. Written details and journals have their own checkboxes. **Select all** includes both. You can include all journals for a week or just specific dates. Review the report and save a PDF, offline web page or text file. PDFs and web reports show the export date. You can add a name or initials just once, or choose to remember them on this device. Nothing is sent automatically.
 
 ## Try it
 
