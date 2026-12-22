@@ -28,7 +28,6 @@ const html = read("index.html")
   .replace("img-src 'self'; font-src 'self'", "img-src data:; font-src data:");
 fs.mkdirSync("outputs", { recursive: true });
 const notices =
-  fs.readFileSync("NOTICE", "utf8") + "\n" +
   fs.readFileSync("LICENSE", "utf8") + "\n" + read("FONT-LICENSE.txt");
 fs.writeFileSync(
   "outputs/DBT-Diary.html",

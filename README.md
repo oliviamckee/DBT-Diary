@@ -2,7 +2,7 @@
 
 A private, offline diary card for dialectical behavior therapy (DBT). Check in a little at a time, notice patterns across the week and choose what to bring to your next session.
 
-**[Download for Android or desktop](https://github.com/oliviamckee/DBT-Diary/releases/latest)** · [User guide](GUIDE.md) · [Suggest an improvement](https://github.com/oliviamckee/DBT-Diary/issues/new?template=idea.yml) · [Apache 2.0 + Commons Clause](LICENSE)
+**[Download for Android or desktop](https://github.com/oliviamckee/DBT-Diary/releases/latest)** · [User guide](GUIDE.md) · [Suggest an improvement](https://github.com/oliviamckee/DBT-Diary/issues/new?template=idea.yml) · [MIT license](LICENSE)
 
 | Your daily card | Find a feeling | Write in dark mode |
 |:---:|:---:|:---:|
@@ -56,12 +56,4 @@ This is an early community project for personal tracking. Nobody monitors entrie
 
 Created by [@oliviamckee](https://github.com/oliviamckee) with design, development and testing assistance from **Astra 6.3**.
 
-### Using and sharing DBT Diary
-
-A therapist can recommend DBT Diary, send the [free download link](https://github.com/oliviamckee/DBT-Diary/releases/latest) to patients or other therapists, and use it during paid sessions. Sharing the app link gives nobody access to your diary.
-
-Starting with **v0.14.2**, DBT Diary is source available under the [Apache License 2.0 with the Commons Clause v1.0](LICENSE). You can use, fork, modify and share it. If you distribute the app or a fork, include the full license and keep the attribution to **Olivia McKee ([@oliviamckee](https://github.com/oliviamckee))** from [NOTICE](NOTICE). Mark the files you changed and retain applicable notices.
-
-The Commons Clause prohibits selling the app itself or charging for a product or service whose value comes entirely or substantially from the app’s functionality. See the [full terms](LICENSE) for the definition of selling.
-
-Copies previously released under MIT, including [v0.14.1](https://github.com/oliviamckee/DBT-Diary/blob/v0.14.1/LICENSE), retain their original terms. Plus Jakarta Sans remains under its own [SIL Open Font License](app/src/main/assets/FONT-LICENSE.txt).
+The original code is available under the [MIT license](LICENSE). Plus Jakarta Sans uses the [SIL Open Font License](app/src/main/assets/FONT-LICENSE.txt).

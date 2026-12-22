@@ -13,6 +13,5 @@
     "updates": "node update-test.cjs"
   },
   "name": "dbt-diary",
-  "version": "0.14.2",
-  "license": "SEE LICENSE IN LICENSE"
+  "version": "0.14.1"
 }
