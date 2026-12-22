@@ -25,4 +25,6 @@ Run `npm run updates` for the simulated update flow and `./verify-updates.ps1` f
 
 An update needs a higher integer version code and a higher three-part version name. Use the same application ID and signing key. Publish a stable release with a matching tag such as `v0.12.0` and the uploaded asset named `DBT-Diary.apk`. The native updater requires GitHub’s SHA-256 asset digest. Keep network loads blocked in both WebViews. Forks must choose their own package ID, release repository and signing key.
 
-Run `node screenshots.cjs` to regenerate the README images with a synthetic week. No personal data is needed. Contributions to the original code are under the [MIT license](LICENSE).
+Run `node screenshots.cjs` to regenerate the README images with a synthetic week. No personal data is needed.
+
+By submitting a contribution, you agree to license it under the [Apache License 2.0 with the Commons Clause v1.0](LICENSE). Retain the credit in [NOTICE](NOTICE) and identify any third-party material and its license.

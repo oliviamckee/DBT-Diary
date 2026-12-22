@@ -1,4 +1,4 @@
-// Adapted from Dayglow (MIT). See LICENSE.
+// Adapted from Dayglow by Olivia McKee. See NOTICE and LICENSE.
 package app.stillwater.diary;
 
 import android.app.PendingIntent;
